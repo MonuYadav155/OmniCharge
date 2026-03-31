@@ -1,0 +1,74 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: omnicharge-postgres
+    environment:
+      POSTGRES_DB: omnicharge
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d omnicharge"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    container_name: omnicharge-rabbitmq
+    user: "0:0"
+    command: >
+      sh -c "chown -R rabbitmq:rabbitmq /var/lib/rabbitmq /var/log/rabbitmq &&
+      exec docker-entrypoint.sh rabbitmq-server"
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "check_running"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  zipkin:
+    image: openzipkin/zipkin:3
+    container_name: omnicharge-zipkin
+    ports:
+      - "9411:9411"
+    restart: unless-stopped
+
+  omnicharge-app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: omnicharge-app
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      zipkin:
+        condition: service_started
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: omnicharge
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+      ZIPKIN_URL: http://zipkin:9411/api/v2/spans
+      SPRING_PROFILES_ACTIVE: docker,native
+    ports:
+      - "8080:8080"
+      - "8081:8081"
+      - "8082:8082"
+      - "8083:8083"
+      - "8084:8084"
+      - "8085:8085"
+      - "8761:8761"
+      - "8888:8888"
+    restart: unless-stopped
+
+volumes:
+  postgres_data:

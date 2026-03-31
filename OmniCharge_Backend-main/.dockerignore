@@ -1,0 +1,35 @@
+# Git
+.git
+.gitignore
+
+# IDE
+.idea
+*.iml
+.vscode
+.settings
+.classpath
+.project
+
+# Logs
+*.log
+logs/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Temp files
+*.tmp
+*.bak
+*.swp
+
+# Test files
+**/src/test/**
+**/src/test/resources/**
+
+# Documentation
+README.md
+*.md
+
+# Keep target JARs - needed for Docker build
+# **/target/ is intentionally NOT excluded
